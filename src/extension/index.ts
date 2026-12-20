@@ -101,8 +101,6 @@ import { coreFronts, forkedReviewer, launchFacts, scriptOnlyLoadout, type Launch
 import { isSubagentToolName } from "../shared/subagent-tool-names.ts";
 
 const SLOW_RELOAD_PHASE_MS = 250;
-// Long enough for Pi to finish starting; loading the executor blocks the event loop for tens of ms.
-const MODULE_PRELOAD_DELAY_MS = 1_000;
 const COMPACTION_RESUME_POLL_MS = 50;
 const COMPACTION_RESUME_DEADLINE_MS = 10_000;
 const RUNTIME_REGISTRY_STORE_KEY = "__piSubagentRuntimeRegistry";
@@ -566,30 +564,13 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 	};
 	let executor: SubagentExecutor | undefined;
 	let executorPromise: Promise<SubagentExecutor> | undefined;
-	let executorModulePromise: Promise<SubagentExecutorModule> | undefined;
-	const loadExecutorModule = () => executorModulePromise ??= import("../runs/foreground/subagent-executor.ts");
 	const getExecutor = (): Promise<SubagentExecutor> => {
-		executorPromise ??= loadExecutorModule().then(({ createSubagentExecutor }) => {
+		executorPromise ??= import("../runs/foreground/subagent-executor.ts").then(({ createSubagentExecutor }) => {
 			executor = createSubagentExecutor(executorDeps);
 			return executor;
 		});
 		return executorPromise;
 	};
-	// Loading these on first use could happen days after startup, when pi-subagents may have
-	// changed on disk and the new files would import stale cached copies of modules loaded at
-	// startup. Load them shortly after a session starts instead, off Pi's startup path; child
-	// runtimes return before registration and never schedule this.
-	let modulePreloadTimer: ReturnType<typeof setTimeout> | undefined;
-	const scheduleModulePreload = () => {
-		if (executorModulePromise || modulePreloadTimer) return;
-		modulePreloadTimer = setTimeout(() => {
-			// Errors surface from the first call that needs the module.
-			loadExecutorModule().catch(() => {});
-			if (fleetViewEnabled) import("../tui/fleet.ts").catch(() => {});
-		}, MODULE_PRELOAD_DELAY_MS);
-		modulePreloadTimer.unref?.();
-	};
-
 	for (const customType of SUBAGENT_MESSAGE_TYPES) pi.registerMessageRenderer(customType, renderSubagentMessage);
 	const registerEntryRenderer = (pi as {
 		registerEntryRenderer?: (customType: string, renderer: (entry: { customType: string; data?: unknown }, options: { expanded: boolean }, theme: ExtensionContext["ui"]["theme"]) => Component | undefined) => void;
@@ -1088,8 +1069,6 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 			resultIndexCleanupTimer = undefined;
 			if (asyncRetentionTimer) clearTimeout(asyncRetentionTimer);
 			asyncRetentionTimer = undefined;
-			if (modulePreloadTimer) clearTimeout(modulePreloadTimer);
-			modulePreloadTimer = undefined;
 			asyncRetentionAbort.abort();
 			stopResultWatcher();
 			completionNotifier.dispose();
@@ -1246,7 +1225,6 @@ export default function registerSubagentExtension(pi: ExtensionAPI): void {
 		completionNotifier.bindSession(ctx.sessionManager);
 		installRuntime(ctx);
 		startSessionMaintenance();
-		scheduleModulePreload();
 		const recovering = event.reason === "startup" || event.reason === "reload" || event.reason === "resume";
 		resetSessionState(ctx, recovering, event.reason === "startup", event.previousSessionFile);
 		releaseHostSessionLiveness();

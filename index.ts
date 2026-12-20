@@ -7,7 +7,7 @@ const registerExtension = process.env[HERDR_PI_MODE_ENV] === "1"
 	? (await import("./src/extension/herdr-pi-bridge.ts")).default
 	: process.env.PI_SUBAGENT_CHILD === "1"
 	? undefined
-	: (await import("./src/extension/index.ts")).default;
+	: (await import("./src/extension/bootstrap.ts")).default;
 
 export default function registerSubagentExtension(pi: ExtensionAPI): void {
 	const installedVersion = readInstalledPackageVersion();

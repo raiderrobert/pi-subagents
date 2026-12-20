@@ -118,7 +118,7 @@ test("published extension APIs use supported package entrypoints", async () => {
 	assert.match(entrySource, /import type \{\} from "\.\/src\/types\/pi-runtime-compat\.d\.ts";/);
 	assert.equal(entrySource.includes('export { default } from "./src/extension/index.ts";'), false);
 	assert.match(entrySource, /process\.env\.PI_SUBAGENT_CHILD === "1"/);
-	assert.match(entrySource, /await import\("\.\/src\/extension\/index\.ts"\)/);
+	assert.match(entrySource, /await import\("\.\/src\/extension\/bootstrap\.ts"\)/);
 	assert.equal(fs.existsSync(path.join(projectRoot, "src", "api", "delegation.ts")), true);
 	assert.deepEqual(packageJson.exports, {
 		".": "./index.ts",

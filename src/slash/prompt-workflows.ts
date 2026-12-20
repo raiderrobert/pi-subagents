@@ -1,3 +1,4 @@
+import { commandDescriptions } from "../extension/command-descriptions.ts";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -263,7 +264,7 @@ export function registerPromptWorkflowCommands(input: {
 	const { pi, run } = input;
 
 	pi.registerCommand("prompt-workflow", {
-		description: "Run a prompt template through native pi-subagents: /prompt-workflow <name> [args]",
+		description: commandDescriptions["prompt-workflow"],
 		handler: async (rawArgs, ctx) => {
 			const words = shellWords(rawArgs);
 			const name = words.shift();

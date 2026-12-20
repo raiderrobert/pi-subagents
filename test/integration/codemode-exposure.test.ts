@@ -59,6 +59,15 @@ async function runCodemodeSession(responses: FauxResponseStep[], agents: Record<
 	}
 }
 
+test("the first nested subagent call activates the runtime and retains script restrictions", async () => {
+	const messages = await runCodemodeSession([
+		() => script(`try { await tools.subagent({ agent: "probe", task: "probe", async: false }); } catch (error) { return error.message; }`),
+		() => fauxAssistantMessage("Done."),
+	], {});
+	const [result] = toolResults(messages);
+	assert.match(result!.text, /subagent launches from a codemode script must be async/);
+});
+
 test("a codemode script gets run ids as data from async launches, cannot call subagent_wait or subagent_launch, and is refused a foreground launch", { timeout: 60_000 }, async () => {
 	const mockPi = createMockPi();
 	mockPi.install();
@@ -66,6 +75,11 @@ test("a codemode script gets run ids as data from async launches, cannot call su
 	let declared: string[] = [];
 	try {
 		const messages = await runCodemodeSession([
+			(context) => {
+				const initial = getCurrentTools(context.messages).map((tool) => tool.name);
+				assert.ok(initial.includes("subagents_enable") && !initial.includes("subagent"), initial.join(", "));
+				return fauxAssistantMessage(fauxToolCall("subagents_enable", {}), { stopReason: "toolUse" });
+			},
 			(context) => {
 				declared = getCurrentTools(context.messages).map((tool) => tool.name);
 				return script(`const launched = await tools.subagent({ agent: "foreground-probe", task: "Probe" });
@@ -84,7 +98,8 @@ return JSON.stringify(out);`),
 		], { "foreground-probe": "---\nname: foreground-probe\ndescription: Defaults to foreground\nasync: false\n---\nProbe.\n" });
 		assert.ok(declared.includes("subagent") && declared.includes("subagent_wait") && declared.includes("codemode"), declared.join(", "));
 		const output = (text: string) => { assert.match(text, /Output:\n\n/, text); return JSON.parse(text.split("Output:\n\n")[1]!); };
-		const [first, second, third] = toolResults(messages);
+		const [enabled, first, second, third] = toolResults(messages);
+		assert.equal(enabled?.isError, false, enabled?.text);
 		const { launched, status } = output(first!.text) as { launched: { runIds: string[]; background: boolean; text: string }; status: string };
 		const id = launched.text.match(/Async: foreground-probe \[([0-9a-f-]+)\]/)?.[1];
 		assert.ok(id, launched.text);

@@ -107,7 +107,7 @@ describe("registered subagent tools with options", () => {
 		const script = String.raw`
 			import assert from "node:assert/strict";
 			import { validateToolArguments } from "@earendil-works/pi-ai";
-			import registerSubagentExtension from "./index.ts";
+			import registerSubagentExtension from "./src/extension/index.ts";
 			import registerFanoutChildSubagentExtension from "./src/extension/fanout-child.ts";
 			const tools = {};
 			const makePi = (name) => new Proxy({

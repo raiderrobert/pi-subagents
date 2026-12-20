@@ -1,3 +1,4 @@
+import { commandDescriptions } from "../extension/command-descriptions.ts";
 import { randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -648,14 +649,14 @@ export function registerSlashCommands(
 	};
 
 	pi.registerCommand("subagents", {
-		description: "Administer subagents: inspect metadata and update models, thinking, or prompts",
+		description: commandDescriptions["subagents"],
 		handler: async (args, ctx) => {
 			await openSubagentsAdmin(pi, ctx, args);
 		},
 	});
 
 	pi.registerCommand("run", {
-		description: "Run one subagent through a workflow script: /run agent[output=file] [task] [--bg] [--fork]",
+		description: commandDescriptions["run"],
 		getArgumentCompletions: makeAgentCompletions(pi, state),
 		handler: async (args, ctx) => {
 			const { args: cleanedArgs, bg, fork } = extractExecutionFlags(args);
@@ -693,21 +694,21 @@ export function registerSlashCommands(
 	});
 
 	pi.registerCommand("subagent-cost", {
-		description: "Show parent and subagent child usage cost for this session",
+		description: commandDescriptions["subagent-cost"],
 		handler: async (_args, ctx) => {
 			sendSlashText(pi, formatSubagentCostReport(collectSubagentCost(ctx, state)));
 		},
 	});
 
 	pi.registerCommand("subagents-doctor", {
-		description: "Show subagent diagnostics",
+		description: commandDescriptions["subagents-doctor"],
 		handler: async (_args, ctx) => {
 			await runCommand(ctx, { action: "doctor" });
 		},
 	});
 
 	pi.registerCommand("subagents-inspect-rpc", {
-		description: "Host integration bridge: answer an async child inspection request with a correlated widget payload (no model turn)",
+		description: commandDescriptions["subagents-inspect-rpc"],
 		handler: async (args, ctx) => {
 			if (ctx.mode === "tui") {
 				ctx.ui.notify(`Inspection replies are emitted only on RPC surfaces. Use /subagents or ${toolCall("subagent_status", { view: "transcript" })} interactively.`, "info");
@@ -724,7 +725,7 @@ export function registerSlashCommands(
 	});
 
 	pi.registerCommand("subagents-guide", {
-		description: "Show a packaged subagents guide topic",
+		description: commandDescriptions["subagents-guide"],
 		getArgumentCompletions: (prefix) => prefix.includes(" ") ? null : SUBAGENT_GUIDE_TOPICS
 			.filter((topic) => topic.startsWith(prefix))
 			.map((topic) => ({ value: topic, label: topic })),
@@ -739,7 +740,7 @@ export function registerSlashCommands(
 	});
 
 	pi.registerCommand("subagents-refine", {
-		description: "Generate a bounded project-local refinement overlay for one subagent",
+		description: commandDescriptions["subagents-refine"],
 		getArgumentCompletions: makeAgentCompletions(pi, state),
 		handler: async (args, ctx) => {
 			const parts = args.trim().split(/\s+/).filter(Boolean);
@@ -752,7 +753,7 @@ export function registerSlashCommands(
 	});
 
 	pi.registerCommand("subagents-fleet", {
-		description: "Open the live subagent fleet inspector",
+		description: commandDescriptions["subagents-fleet"],
 		handler: async (_args, ctx) => showFleet(ctx),
 	});
 
@@ -781,7 +782,7 @@ export function registerSlashCommands(
 	};
 
 	pi.registerCommand("subagents-detach", {
-		description: "Detach the active foreground single-subagent run without terminating it",
+		description: commandDescriptions["subagents-detach"],
 		handler: async (args, ctx) => detachForegroundRun(args, ctx),
 	});
 
@@ -793,7 +794,7 @@ export function registerSlashCommands(
 	}
 
 	pi.registerCommand("subagents-stop", {
-		description: "Stop a current-session async subagent run, or one child of it with /subagents-stop <run-id> <child-id>",
+		description: commandDescriptions["subagents-stop"],
 		handler: async (args, ctx) => {
 			const [id, childId, ...extra] = args.trim().split(/\s+/).filter(Boolean);
 			if (extra.length > 0) {
@@ -840,7 +841,7 @@ export function registerSlashCommands(
 	});
 
 	pi.registerCommand("subagents-steer", {
-		description: "Steer a live async subagent run with a message, or one child of it with --child <child-id>",
+		description: commandDescriptions["subagents-steer"],
 		handler: async (args, ctx) => {
 			const tokens = args.trim().split(/\s+/).filter(Boolean);
 			const usage = "Usage: /subagents-steer <run-id> [--child <child-id>] <message>";
@@ -911,7 +912,7 @@ export function registerSlashCommands(
 	});
 
 	pi.registerCommand("subagents-models", {
-		description: "Show model mappings for discovered subagents",
+		description: commandDescriptions["subagents-models"],
 		getArgumentCompletions: makeAgentCompletions(pi, state),
 		handler: async (args, ctx) => {
 			const trimmed = args.trim();
@@ -929,7 +930,7 @@ export function registerSlashCommands(
 	});
 
 	pi.registerCommand("subagents-profiles", {
-		description: "List saved subagent profiles",
+		description: commandDescriptions["subagents-profiles"],
 		handler: async (_args, _ctx) => {
 			const profiles = listSubagentProfiles();
 			if (profiles.length === 0) {
@@ -941,7 +942,7 @@ export function registerSlashCommands(
 	});
 
 	pi.registerCommand("subagents-load-profile", {
-		description: "Load a subagent profile into ~/.pi/agent/settings.json",
+		description: commandDescriptions["subagents-load-profile"],
 		getArgumentCompletions: (prefix) => {
 			if (prefix.includes(" ")) return null;
 			return listSubagentProfiles()
@@ -994,7 +995,7 @@ export function registerSlashCommands(
 	});
 
 	pi.registerCommand("subagents-refresh-provider-models", {
-		description: "Refresh the cached model catalog for one provider",
+		description: commandDescriptions["subagents-refresh-provider-models"],
 		getArgumentCompletions: makeProviderCompletions(state),
 		handler: async (args, ctx) => {
 			const trimmed = args.trim();
@@ -1028,7 +1029,7 @@ export function registerSlashCommands(
 	});
 
 	pi.registerCommand("subagents-generate-profiles", {
-		description: "Generate <provider>.quota and <provider>.quality subagent profiles",
+		description: commandDescriptions["subagents-generate-profiles"],
 		getArgumentCompletions: makeProviderCompletions(state),
 		handler: async (args, ctx) => {
 			const parsed = parseSingleRequiredArg(args, "Usage: /subagents-generate-profiles <provider>");
@@ -1066,7 +1067,7 @@ export function registerSlashCommands(
 	});
 
 	pi.registerCommand("subagents-check-profile", {
-		description: "Check whether a saved profile still points to usable models",
+		description: commandDescriptions["subagents-check-profile"],
 		getArgumentCompletions: (prefix) => {
 			if (prefix.includes(" ")) return null;
 			return listSubagentProfiles()

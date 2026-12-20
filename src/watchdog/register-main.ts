@@ -1,3 +1,4 @@
+import { commandDescriptions } from "../extension/command-descriptions.ts";
 import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveThinking, splitKnownThinkingSuffix, THINKING_LEVELS, type ThinkingLevel } from "../shared/model-info.ts";
 import { SLASH_TEXT_RESULT_TYPE, SLASH_TEXT_VIEW_ONLY_DETAILS } from "../shared/types.ts";
@@ -386,7 +387,7 @@ export function registerMainWatchdog(pi: ExtensionAPI, options: RegisterMainWatc
 	});
 
 	if (options.slashCommand !== false) pi.registerCommand("subagents-watchdog", {
-		description: "Show or toggle the default-off subagent watchdog",
+		description: commandDescriptions["subagents-watchdog"],
 		handler: (args, ctx) => {
 			rememberContext(ctx);
 			return handleWatchdogCommand(pi, runtime, args, ctx);

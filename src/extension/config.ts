@@ -5,7 +5,7 @@ import { Key } from "@earendil-works/pi-tui";
 import { FLEET_KEYBINDING_ACTIONS, RUNNER_LAUNCHER_NAME_PATTERN, RUNNER_LAUNCHER_NAME_RULE, type ArtifactDirPreference, type ExtensionConfig } from "../shared/types.ts";
 import { validateMissionStoreConfig } from "../missions/store.ts";
 import { validateAuthorityPolicy } from "../policy/authority.ts";
-import { getAgentDir } from "../shared/utils.ts";
+import { getConfigPath } from "./config-path.ts";
 import { validatePermissionConfig } from "../runs/shared/permissions.ts";
 import { MAX_ABANDONED_SLOT_RELEASE_AFTER_MS, MIN_ABANDONED_SLOT_RELEASE_AFTER_MS } from "../runs/background/active-async-capacity.ts";
 import { normalizeWorktreeBranchPrefix } from "../runs/shared/worktree.ts";
@@ -264,9 +264,7 @@ export function resolveConfigDefaultTimeoutMs(raw: unknown): number | undefined 
 	return raw;
 }
 
-export function getConfigPath(): string {
-	return path.join(getAgentDir(), "extensions", "subagent", "config.json");
-}
+export { getConfigPath };
 
 function readConfigForUpdate(configPath = getConfigPath()): ExtensionConfig {
 	if (!fs.existsSync(configPath)) return {};
